@@ -1,13 +1,13 @@
 # Start a project with a manager view
 
-Use Python 3.10+ on the host with a trusted Core checkout. The board belongs to the local harness. It is outside the project's pinned assets. It can display a project pinned to v1.0.0. The v1.0.0 CLI itself predates this launcher.
+Use Python 3.10+ with a trusted Core v1.1.0 checkout on the host. The board belongs to the local harness. It is outside the project's pinned assets. It can display a project pinned to v1.0.0. The v1.0.0 CLI itself predates this launcher.
 
 ```sh
 export AI_WORKSPACE_ROOT="$(cd ../.. && pwd)"  # when in engineering/core
 cli="$AI_WORKSPACE_ROOT/engineering/core/scripts/engineering.py"
 project="/path/on/another/volume/service"
 git init -b main "$project"
-python3 "$cli" start --project "$project" --project-id service --release v1.0.0
+python3 "$cli" start --project "$project" --project-id service --release v1.1.0
 python3 "$cli" start --project "$project" -- make check
 python3 "$cli" stop --project "$project"
 ```
