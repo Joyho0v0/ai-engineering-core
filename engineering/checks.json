@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "stages": {
+    "quick": [
+      {
+        "name": "core-regression",
+        "command": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests", "-v"],
+        "requires": ["tests/test_installer.py", "tests/test_checks.py", "tests/test_learning.py", "tests/test_core_entry.py"]
+      }
+    ]
+  }
+}

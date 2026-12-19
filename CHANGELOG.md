@@ -1,3 +1,7 @@
+# 1.0.1-rc.1
+
+Apply the project check runner to core itself. Missing suites and zero executed cases now fail consistently across Python versions. No change to existing project selections.
+
 # 1.0.0
 
 First local installer, offline project checks, private learning inbox and explicit maintenance outcomes. External capabilities are reserved by name. Project check definitions and Makefile remain project-owned.
