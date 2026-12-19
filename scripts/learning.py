@@ -254,12 +254,18 @@ def reconcile(state, resolve, rules, assess, dry_run=False):
         if fact and fact["state"] == "released":
             retired[ref] = fact
             continue
-        active[ref] = fact or {"state": review.get("outcome", "candidate")}
+        active[ref] = dict(fact) if fact else {"state": review.get("outcome", "candidate")}
         for asset in set(row["target_assets"]).intersection(rules):
             groups.setdefault((row["project_id"], asset), []).append(ref)
+    existing = previous.get("active", {})
+    def order(ref):
+        return existing.get(ref, {}).get("order", len(existing)), rows[ref]["observed_at"], ref
+
+    for index, ref in enumerate(sorted(active, key=order)):
+        active[ref]["order"] = index
     for (project, asset), refs in sorted(groups.items()):
         examples, seen = {}, set()
-        for ref in sorted(refs, key=lambda r: rows[r]["observed_at"]):
+        for ref in sorted(refs, key=order):
             row = rows[ref]
             task = row.get("task_id")
             if task and set(row["evidence"]) - seen:

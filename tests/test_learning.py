@@ -206,6 +206,20 @@ a.handler(a)"""
         self.assertEqual(3, len(calls))
         self.assertEqual(1, len(inspect()[0]["reviews"]))
 
+    def test_backdated_replay_does_not_steal_evidence(self):
+        def add(task, proof, year):
+            self.capture(task_id=task, evidence=[proof], target_assets=["shared", "routing"],
+                         observed_at=f"{year}-01-01T00:00:00Z")
+        def inspect():
+            return learning.reconcile(self.state, None, {"routing": "rule"}, None, dry_run=True)[0]
+        add("A", "x", 2023)
+        add("A", "y", 2024)
+        learning.reconcile(self.state, None, {"routing": "rule"}, None)
+        add("B", "x", 2021)
+        self.assertFalse(inspect()["reviews"])
+        add("B", "z", 2022)
+        self.assertEqual(1, len(inspect()["reviews"]))
+
     def test_failed_lookup_keeps_previous_view(self):
         self.capture()
         self.finish()
