@@ -96,3 +96,20 @@ On a host running the maintenance adapter, read the last successful inspection w
 - For recurring friction include a task ID, distinct evidence references and the affected skill name or policy key in `target_assets`. Two separate tasks in one project can trigger a focused review of that rule. Compare the smallest proposed deletion or simplification against an actual failure before adopting it. Preserve required checks and authority boundaries.
 
 The host calls `learning.reconcile(state, resolve, rules, assess)` outside delivery. It stores one derived view in `processed/current.json`. Unchanged reviewed samples and rule text reuse the prior verdict. A failed refresh preserves the last successful view. No session archive, automatic prompt injection, agent dispatch or merge requirement is added. Installing Core alone starts no service.
+
+#### Check Dreaming on a configured host
+
+Ask Codex: “Compare the latest successful Dreaming result with the preceding evidence. Report only verified corrections, obsolete lessons and useful suggestions for simplifying skills or rules. Distinguish proposals from changes already applied. Say when there is no comparison available.”
+
+Run individual commands from the **workspace root** on the server. These examples assume the host provides the `./harness` wrapper, the maintenance adapter and systemd user units. A standalone checkout on a revision supporting Dreaming can use `python3 "$cli"` in place of `./harness` for the first two commands. The v1.1.0 tag predates `--current`.
+
+| Purpose | Command |
+|---|---|
+| Read the last successful result | `./harness retrospective --current` |
+| Preview unprocessed lessons | `./harness retrospective --dry-run` |
+| Check evidence without running a model or updating the view | `python3 -B operations/dream.py --dry-run` |
+| Refresh now, then read the result again | `systemctl --user start harness-dream.service` |
+| Inspect recent runs and failures | `journalctl --user -u harness-dream -n 20 --no-pager` |
+| List scheduled Harness jobs | `systemctl --user list-timers 'harness-*'` |
+
+The adapter preview may contact GitHub. A manual refresh can invoke a model for new rule evidence. Check the journal if a refresh fails before treating the saved result as current.
