@@ -23,7 +23,7 @@ def text(value, limit=180):
     return value.strip()[:limit] if isinstance(value, str) else ""
 
 
-def multica(project_id):
+def multica(project_id, recovery=None):
     issues, seen = [], set()
     while True:
         page = cli("issue", "list", "--project", project_id, "--fields", FIELDS,
@@ -45,6 +45,8 @@ def multica(project_id):
     result = []
     for row in issues:
         meta = row.get("metadata") or {}
+        if recovery is not None:
+            recovery[row["identifier"]] = meta.get("board_attempt")
         status = row["status"]
         if status not in STATES:
             status = row.get("status_category", "unknown")

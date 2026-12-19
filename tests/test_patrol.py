@@ -1,0 +1,83 @@
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+import patrol
+
+
+def row(key,status="blocked",*deps,**fields):
+    return dict(id=key,title=key,status=status,depends=list(deps),owner="operator",
+                updated="2026-06-19T01:00:00Z",**fields)
+
+
+class PatrolTests(unittest.TestCase):
+    def check(self,rows,state,evidence=None,assess=None):
+        return patrol.inspect(rows,state,evidence or {},False,datetime(2026,6,19,2,tzinfo=timezone.utc),4,assess)
+
+    def test_root_impact_and_dedup(self):
+        state = {}
+        assess = Mock(return_value="verify A")
+        rows = [row("A"),row("B","in_review","A"),row("C","testing","B")]
+        report = self.check(rows,state,assess=assess)
+        self.assertEqual(report["items"][0]["impact"],2)
+        self.assertEqual(report["alerts"],1)
+        self.check(rows,json.loads(json.dumps(state)),assess=assess)
+        assess.assert_called_once()
+        rows.append(row("D","todo","A"))
+        self.check(rows,state,assess=assess)
+        self.assertEqual(assess.call_count,2)
+
+    def test_cycle_missing_and_cancelled(self):
+        report=self.check([row("A","blocked","B"),row("B","blocked","A"),
+                           row("C","todo","missing"),row("D","cancelled"),row("E","todo","D")],{})
+        self.assertEqual(report["alerts"],3)
+        self.assertFalse(report["ready"])
+
+    def test_guard_and_outcomes(self):
+        ledger={}
+        task=dict(row("A"),roots=[],ask="")
+        clear=dict(active=False,pending=False)
+        for blocked in ({},dict(clear,pending=True),dict(clear,active=True),dict(clear,last_ids=["unknown"])):
+            self.assertFalse(patrol.reserve(task,ledger,blocked,"a",""))
+        self.assertTrue(patrol.reserve(task,ledger,clear,"a",""))
+        self.assertFalse(patrol.reserve(task,ledger,clear,"b",""))
+        first=dict(id="1",result="unchanged",condition="a",proof="case 1")
+        patrol.record(ledger,first)
+        patrol.record(ledger,first)
+        self.assertEqual(ledger["failures"],1)
+        self.assertFalse(patrol.reserve(task,ledger,clear,"b",""))
+        self.assertFalse(patrol.reserve(task,ledger,clear,"a","diagnosed"))
+        self.assertTrue(patrol.reserve(task,ledger,clear,"b","diagnosed"))
+        patrol.record(ledger,dict(first,id="2",condition="b"))
+        self.assertFalse(patrol.reserve(task,ledger,clear,"c","changed"))
+        self.assertEqual(patrol.guard(task,ledger,clear)[0],"stop")
+        patrol.record(ledger,dict(id="3",result="progress",proof="consumer receipt"))
+        self.assertEqual(ledger["failures"],0)
+
+    def test_idle_and_unknown(self):
+        state={}
+        self.assertFalse(self.check([row("A","todo")],state)["idle"])
+        self.assertTrue(self.check([row("A","todo")],state)["idle"])
+        with patch.object(patrol.progress,"cli",side_effect=OSError):
+            self.assertIsNone(patrol.probe("A")["active"])
+
+    def test_live_inputs_read_only_and_sanitized(self):
+        fixture=dict(id="id",project_id="project",identifier="A",title="Task",status="blocked",
+                     metadata={"board_attempt":{"id":"r","result":"unchanged","proof":"private"}})
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)/"boards"/"board"
+            folder.mkdir(parents=True)
+            (folder/"config.json").write_text(json.dumps(dict(project=tmp,source="project",hours=4)))
+            with patch.object(patrol.progress,"cli",side_effect=[dict(issues=[fixture]),[],[]]) as cli:
+                patrol.patrol(Path(tmp))
+                self.assertEqual([c.args[:2] for c in cli.call_args_list],
+                                 [("issue","list"),("issue","runs"),("issue","wakeup")])
+                self.assertEqual(cli.call_args_list[-1].args[2],"list")
+            report=(folder/"patrol.json").read_text()
+            self.assertNotIn("private",report)
+            self.assertEqual(json.loads(report)["items"][0]["action"],"diagnose")

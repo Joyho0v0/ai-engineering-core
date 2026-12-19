@@ -76,7 +76,18 @@ def serve(folder):
                 body = json.dumps(demo, ensure_ascii=False).encode()
             elif route == "/progress.json":
                 last_view = time.monotonic()
-                mime, body = "application/json", json.dumps(cache, ensure_ascii=False).encode()
+                view = cache.copy()
+                report = folder / "patrol.json"
+                if (folder / "paused").exists():
+                    view["patrol"] = {"paused": True}
+                elif report.exists():
+                    try:
+                        health = json.loads(report.read_text())
+                        if health.get("source") == source:
+                            view["patrol"] = health
+                    except (ValueError, OSError):
+                        view["patrol"] = {"error": True}
+                mime, body = "application/json", json.dumps(view, ensure_ascii=False).encode()
             elif route == "/health":
                 mime, body = "text/plain", b"engineering-board"
             else:

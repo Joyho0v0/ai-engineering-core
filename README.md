@@ -13,6 +13,10 @@ Use the actual project path, even on another disk. Discuss rough ideas with Code
 | Run maintenance | Review unprocessed records, deduplicate by cause and validate candidates. Propose a shared change only for a reproducible, reusable improvement. |
 | Upgrade selectively | Compare this project's pin with a stable release. Preview and test the upgrade on an isolated branch, preserve project-owned files and report migration risks before merging. |
 
+## Hand off a change
+
+Use the [independent review handoff](standards/quality-gates.md#independent-review-handoff). State the outcome and one observable acceptance example. Include a short verification path and real limits where relevant. The project board can display [scheduled inspection](standards/project-board.md#scheduled-inspection) without opening agent sessions on each refresh.
+
 ## Progress and project startup
 
 [Launch the manager dashboard](standards/project-board.md) with the harness CLI. Set `cli` and `project` as below. It prints the URL, then optionally runs the application. Use a local progress file or read the existing Multica issues. The dashboard summarizes milestone dates, dependency chains, decisions for the owner, resource conflicts and the next action. Select a task to trace its prerequisites and affected work. No platform tasks are triggered by the viewer.

@@ -685,3 +685,14 @@ progress {
   margin: 14px auto;
   color: var(--blue);
 }
+
+#patrol {
+  max-height: 380px;
+  overflow: auto;
+}
+#patrol p {
+  margin: 6px 0;
+}
+#patrol .item {
+  font-size: 13px;
+}
