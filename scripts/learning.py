@@ -258,19 +258,26 @@ def reconcile(state, resolve, rules, assess, dry_run=False):
         for asset in set(row["target_assets"]).intersection(rules):
             groups.setdefault((row["project_id"], asset), []).append(ref)
     existing = previous.get("active", {})
-    def order(ref):
-        return existing.get(ref, {}).get("order", len(existing)), rows[ref]["observed_at"], ref
-
-    for index, ref in enumerate(sorted(active, key=order)):
-        active[ref]["order"] = index
+    generation = 1 + max((v["order"] for v in existing.values()), default=0)
+    for ref in active:
+        active[ref]["order"] = existing.get(ref, {}).get("order", generation)
     for (project, asset), refs in sorted(groups.items()):
-        examples, seen = {}, set()
-        for ref in sorted(refs, key=order):
-            row = rows[ref]
-            task = row.get("task_id")
-            if task and set(row["evidence"]) - seen:
+        owners, examples = {}, {}
+        ordered = sorted(refs, key=lambda r: (active[r]["order"], rows[r]["observed_at"], r))
+        for ref in ordered:
+            task = rows[ref].get("task_id")
+            if not task:
+                continue
+            for proof in rows[ref]["evidence"]:
+                first, tasks = owners.setdefault(proof, (active[ref]["order"], set()))
+                if active[ref]["order"] == first:
+                    tasks.add(task)
+        seen = set()
+        for ref in ordered:
+            task = rows[ref].get("task_id")
+            if task and any(owners[p][1] == {task} and p not in seen for p in rows[ref]["evidence"]):
                 examples[task] = ref
-                seen.update(row["evidence"])
+                seen.update(rows[ref]["evidence"])
         if len(examples) < 2:
             continue
         sample = sorted(examples.values(), key=lambda r: rows[r]["observed_at"])[-4:]

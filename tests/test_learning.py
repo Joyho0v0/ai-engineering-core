@@ -220,6 +220,21 @@ a.handler(a)"""
         add("B", "z", 2022)
         self.assertEqual(1, len(inspect()["reviews"]))
 
+    def test_ambiguous_proofs_on_first_import(self):
+        def add(task, proof, year):
+            self.capture(task_id=task, evidence=[proof], target_assets=["routing"],
+                         observed_at=f"{year}-01-01T00:00:00Z")
+        def inspect():
+            return learning.reconcile(self.state, None, {"routing": "rule"}, None)
+        add("A", "x", 2023)
+        add("A", "y", 2024)
+        add("B", "x", 2021)
+        self.assertFalse(inspect()[0]["reviews"])
+        self.assertFalse(inspect()[1])
+        add("B", "z", 2022)
+        view, _ = learning.reconcile(self.state, None, {"routing": "rule"}, None, dry_run=True)
+        self.assertEqual(1, len(view["reviews"]))
+
     def test_failed_lookup_keeps_previous_view(self):
         self.capture()
         self.finish()
