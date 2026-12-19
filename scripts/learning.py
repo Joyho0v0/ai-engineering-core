@@ -78,7 +78,9 @@ def _validate(row):
         raise ValueError("Unknown or missing lesson fields")
     if type(row["schema_version"]) is not int or row["schema_version"] != 1:
         raise ValueError("Unsupported lesson schema")
-    for key in ("project_id", "record_id"):
+    for key in ("project_id", "record_id", "supersedes"):
+        if key not in row:
+            continue
         _summary(row[key])
         if not re.fullmatch(schema["$defs"]["id"]["pattern"], row[key]):
             raise ValueError(f"Invalid {key}")
@@ -125,6 +127,10 @@ def record(args):
         folder = inbox / args.project_id
         if folder.is_symlink():
             raise ValueError("Unsafe project folder")
+        if "supersedes" in row:
+            prior = folder / (row["supersedes"] + ".json")
+            if row["record_id"] == prior.stem or not prior.is_file():
+                raise ValueError("Correction needs an earlier record in this project")
         path = folder / (row["record_id"] + ".json")
         if path.exists() or path.is_symlink():
             old = _read(path)
@@ -161,7 +167,10 @@ def _plan(state):
         scope = row["scope_candidate"]
         boundary = "" if scope in ("general", "domain") else row["project_id"]
         cause = " ".join(row["root_cause"].casefold().split())
-        key = _digest([scope, boundary, cause, sorted(set(row["target_assets"]))])
+        identity = [scope, boundary, cause, sorted(set(row["target_assets"]))]
+        if row.get("supersedes"):
+            identity.extend([row["project_id"], row["supersedes"]])
+        key = _digest(identity)
         item = groups.setdefault(key, {"proposal_id": key, "scope": scope, "records": []})
         item["records"].append(ref)
     proposals = list(groups.values())
@@ -191,7 +200,124 @@ def _complete(args):
     return {"completed": args.complete}
 
 
+def _inputs(state):
+    rows = {}
+    inbox = state / "learning-inbox"
+    for path in sorted(inbox.glob("*/*.json")):
+        if path.parent.is_symlink():
+            raise ValueError("Unsafe project folder")
+        row = _read(path)
+        _validate(row)
+        ref = path.relative_to(inbox).as_posix()
+        if ref != f"{row['project_id']}/{row['record_id']}.json":
+            raise ValueError("Lesson identity mismatch")
+        if row["status"] == "candidate":
+            rows[ref] = row
+    for path in sorted((state / "retrospective").glob("*.json")):
+        done = state / "processed" / path.name
+        if done.exists():
+            outcomes = _read(done)["outcomes"]
+            for item in _read(path)["proposals"]:
+                for ref in item["records"]:
+                    if ref in rows:
+                        rows[ref]["review"] = outcomes[item["proposal_id"]]
+    return rows
+
+
+def _current(state):
+    path = state / "processed/current.json"
+    return _read(path) if path.exists() else {}
+
+
+def reconcile(state, resolve, rules, assess, dry_run=False):
+    if not state.exists():
+        return {}, False
+    with _locked(state):
+        rows, previous = _inputs(state), _current(state)
+    retired, active, reviews, groups = {}, {}, {}, {}
+    for ref, row in rows.items():
+        outcome = row.get("review", {}).get("outcome")
+        if outcome == "discarded" or row["scope_candidate"] == "discard":
+            retired[ref] = "discarded"
+        elif outcome == "incorporated" and row.get("supersedes"):
+            old = f"{row['project_id']}/{row['supersedes']}.json"
+            if old in rows:
+                retired[old] = "superseded by " + ref
+    for ref, row in rows.items():
+        if ref in retired:
+            continue
+        review = row.get("review", {})
+        if review.get("outcome") == "incorporated":
+            retired[ref] = "incorporated"
+            continue
+        fact = resolve(row) if review else None
+        if fact and fact["state"] == "released":
+            retired[ref] = fact
+            continue
+        active[ref] = dict(fact) if fact else {"state": review.get("outcome", "candidate")}
+        for asset in set(row["target_assets"]).intersection(rules):
+            groups.setdefault((row["project_id"], asset), []).append(ref)
+    existing = previous.get("active", {})
+    generation = 1 + max((v["order"] for v in existing.values()), default=0)
+    for ref in active:
+        active[ref]["order"] = existing.get(ref, {}).get("order", generation)
+    for (project, asset), refs in sorted(groups.items()):
+        owners, examples = {}, {}
+        ordered = sorted(refs, key=lambda r: (active[r]["order"], rows[r]["observed_at"], r))
+        for ref in ordered:
+            task = rows[ref].get("task_id")
+            if not task:
+                continue
+            for proof in rows[ref]["evidence"]:
+                first, tasks = owners.setdefault(proof, (active[ref]["order"], set()))
+                if active[ref]["order"] == first:
+                    tasks.add(task)
+        seen = set()
+        for ref in ordered:
+            task = rows[ref].get("task_id")
+            if task and any(owners[p][1] == {task} and p not in seen for p in rows[ref]["evidence"]):
+                examples[task] = ref
+                seen.update(rows[ref]["evidence"])
+        if len(examples) < 2:
+            continue
+        sample = sorted(examples.values(), key=lambda r: rows[r]["observed_at"])[-4:]
+        key = _digest([project, asset, rules[asset], sorted(
+            (rows[r]["task_id"], sorted(rows[r]["evidence"])) for r in sample)])
+        if key in previous.get("reviews", {}):
+            reviews[key] = dict(previous["reviews"][key], records=sample)
+            continue
+        entry = dict(project=project, asset=asset, records=sample)
+        if dry_run:
+            entry["decision"] = "would-assess"
+        else:
+            result = assess(asset, rules[asset], [
+                {k: rows[r][k] for k in ("problem", "root_cause", "resolution", "verification")}
+                for r in sample])
+            _summary(result["summary"])
+            if result["decision"] not in ("keep", "simplify"):
+                raise ValueError("Unexpected rule verdict")
+            entry.update(decision=result["decision"], summary=result["summary"])
+        reviews[key] = entry
+    view = dict(active=active, retired=retired, reviews=reviews)
+    changed = view != previous and bool(previous or rows)
+    if changed and not dry_run:
+        with _locked(state):
+            if rows != _inputs(state) or previous != _current(state):
+                raise ValueError("Lessons changed during inspection. Retry with fresh evidence.")
+            _save(state / "processed/current.json", view)
+    return view, changed
+
+
 def retrospective(args):
+    if args.current:
+        if args.complete or args.outcomes or args.dry_run:
+            raise ValueError("Use --current alone")
+        if args.state.exists():
+            with _locked(args.state):
+                print(json.dumps(_current(args.state), ensure_ascii=False))
+        else:
+            print("{}")
+        return
     if bool(args.complete) != bool(args.outcomes) or (args.complete and args.dry_run):
         raise ValueError("Use --complete BATCH --outcomes FILE together without --dry-run")
     if not args.state.exists() and not args.complete:
@@ -214,6 +340,7 @@ def add_commands(subparsers):
     capture.add_argument("--input", type=Path, required=True, help="JSON lesson file")
     capture.set_defaults(handler=record)
     review = subparsers.add_parser("retrospective", help="Group lessons or record human-reviewed outcomes")
+    review.add_argument("--current", action="store_true", help="Read the last reconciled view without processing a batch")
     review.add_argument("--dry-run", action="store_true")
     review.add_argument("--complete", metavar="BATCH")
     review.add_argument("--outcomes", type=Path, metavar="FILE", help="JSON keyed by proposal ID")

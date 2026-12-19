@@ -13,6 +13,7 @@
     "schema_version": {"const": 1},
     "record_id": {"$ref": "#/$defs/id"},
     "project_id": {"$ref": "#/$defs/id"},
+    "supersedes": {"$ref": "#/$defs/id"},
     "observed_at": {"type": "string", "format": "date-time"},
     "task_id": {"$ref": "#/$defs/summary"},
     "problem": {"$ref": "#/$defs/summary"},

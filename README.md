@@ -86,3 +86,13 @@ python3 "$cli" retrospective --complete BATCH_ID --outcomes outcomes.json
 Use a short sanitized JSON object with problem, root_cause, resolution and arrays of evidence and verification summaries. Missing proof stays pending. Supply a fresh record ID for corrected evidence. Use meaningful events only. Review the local batch every two weeks or at milestones. Outcomes map each proposal ID to an object with outcome (retained, discarded or incorporated) and reference. Inspect the original local evidence before deciding. Never upload the inbox. No command schedules jobs, promotes proposals or publishes code.
 
 Use the narrowest effective change. Keep local and project decisions with their owners. For a general improvement add a regression case, open a maintenance PR and release the tested revision after review. Empty cycles need no branch. [Delivery policy](standards/delivery.md) describes handoff and ownership.
+
+### Offline correction (Dreaming)
+
+On a host running the maintenance adapter, read the last successful inspection with `python3 "$cli" retrospective --current`. An empty object means no snapshot. The ordinary retrospective still lists unprocessed proposals. A completed batch remains an immutable account of what was known at the time.
+
+- The adapter checks tracked outcomes against authoritative evidence. For a retained fix use a single canonical PR URL as its reference on a configured repository. A merged change remains active until a published stable tag contains it. Inclusion establishes history, not current behavior after a revert.
+- To correct a lesson, record a new ID with evidence and an optional `supersedes` set to the earlier record ID in the same project. Only an incorporated correction retires its predecessor. Discarded and incorporated entries leave the active view. Original records remain available for audit.
+- For recurring friction include a task ID, distinct evidence references and the affected skill name or policy key in `target_assets`. Two separate tasks in one project can trigger a focused review of that rule. Compare the smallest proposed deletion or simplification against an actual failure before adopting it. Preserve required checks and authority boundaries.
+
+The host calls `learning.reconcile(state, resolve, rules, assess)` outside delivery. It stores one derived view in `processed/current.json`. Unchanged reviewed samples and rule text reuse the prior verdict. A failed refresh preserves the last successful view. No session archive, automatic prompt injection, agent dispatch or merge requirement is added. Installing Core alone starts no service.
