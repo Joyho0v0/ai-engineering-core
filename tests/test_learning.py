@@ -191,6 +191,10 @@ a.handler(a)"""
         self.assertEqual("simplify", next(iter(first["reviews"].values()))["decision"])
         self.assertFalse(inspect()[1])
         self.assertEqual(1, len(calls))
+        self.capture(task_id="three", evidence=["third"], target_assets=["routing"],
+                     record_id="duplicate", observed_at="2031-10-21T00:00:00Z")
+        self.assertEqual(first["reviews"], inspect()[0]["reviews"])
+        self.assertEqual(1, len(calls))
         rules["routing"] = "Edited"
         self.assertTrue(inspect()[1])
         self.assertEqual(2, len(calls))

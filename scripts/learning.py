@@ -259,11 +259,14 @@ def reconcile(state, resolve, rules, assess, dry_run=False):
             groups.setdefault((row["project_id"], asset), []).append(ref)
     for (project, asset), refs in sorted(groups.items()):
         examples, receipts, seen = {}, {}, set()
-        for ref in sorted(refs, key=lambda r: rows[r]["observed_at"], reverse=True):
+        for ref in sorted(refs, key=lambda r: rows[r]["observed_at"]):
             task = rows[ref].get("task_id")
-            if task:
-                examples.setdefault(task, ref)
-                receipts.setdefault(task, set()).update(rows[ref]["evidence"])
+            if not task:
+                continue
+            proofs = receipts.setdefault(task, set())
+            if not set(rows[ref]["evidence"]).issubset(proofs):
+                examples[task] = ref
+                proofs.update(rows[ref]["evidence"])
         sample = []
         for task, ref in examples.items():
             if receipts[task].isdisjoint(seen):
@@ -271,10 +274,11 @@ def reconcile(state, resolve, rules, assess, dry_run=False):
             seen.update(receipts[task])
         if len(sample) < 2:
             continue
-        sample = sample[:4]
-        key = _digest([project, asset, rules[asset], [rows[r] for r in sample]])
+        sample = sorted(sample, key=lambda r: rows[r]["observed_at"])[-4:]
+        key = _digest([project, asset, rules[asset], sorted(
+            (rows[r]["task_id"], sorted(rows[r]["evidence"])) for r in sample)])
         if key in previous.get("reviews", {}):
-            reviews[key] = previous["reviews"][key]
+            reviews[key] = dict(previous["reviews"][key], records=sample)
             continue
         entry = dict(project=project, asset=asset, records=sample)
         if dry_run:
