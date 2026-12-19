@@ -42,3 +42,10 @@ class CoreEntryTests(unittest.TestCase):
         result = self.check()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unexpected", result.stderr)
+
+    def test_reexport_does_not_mask_empty_discovery(self):
+        (self.tests / "test_checks.py").write_text(PASS + "def load_tests(*args): return unittest.TestSuite()\n")
+        (self.tests / "test_extra.py").write_text("from test_checks import Example\n")
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("test_checks", result.stderr)
