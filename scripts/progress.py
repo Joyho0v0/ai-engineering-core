@@ -166,6 +166,7 @@ def snapshot(project, source, hours):
     spec = json.loads(path.read_text()) if path.exists() else {}
     data = {k: text(spec.get(k)) for k in ("name", "goal", "stage", "target")}
     data["name"] = data["name"] or project.name
+    data["missing"] = not source and not path.exists()
     data["milestones"] = milestones(spec)
     data["source"] = "Multica" if source else "项目记录"
     rows = multica(source) if source else spec.get("tasks", [])

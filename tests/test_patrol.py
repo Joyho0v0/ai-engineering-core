@@ -107,9 +107,11 @@ class PatrolTests(unittest.TestCase):
                 patrol.patrol(root)
                 return json.loads((folder/"patrol.json").read_text())
             self.assertTrue(read()["missing"])
+            self.assertTrue(patrol.progress.snapshot(root,None,4)["missing"])
             path=root/"engineering/progress.json"
             path.write_text('{"tasks":[]}')
             self.assertEqual(read()["total"],0)
+            self.assertFalse(patrol.progress.snapshot(root,None,4)["missing"])
             path.write_text(json.dumps({"tasks":[row("A")]}))
             self.assertEqual(read()["alerts"],1)
 
@@ -126,3 +128,11 @@ class PatrolTests(unittest.TestCase):
         data=json.loads((Path(patrol.progress.__file__).parent/"board/example-source.json").read_text())
         self.assertEqual(data["patrol"]["total"],len(data["tasks"]))
         self.assertEqual(data["patrol"]["alerts"],len(data["patrol"]["items"]))
+
+    def test_contended_dependents(self):
+        rows = [row("A","in_progress"),row("B","in_progress","A",resource="store"),
+                row("C","testing","A",resource="store")]
+        report = self.check(rows,{})
+        self.assertEqual((report["conflicts"],report["alerts"]),(2,2))
+        rows[1]["status"]="done"
+        self.assertEqual(self.check(rows,{})["conflicts"],0)

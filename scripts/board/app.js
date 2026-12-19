@@ -71,8 +71,8 @@ function overview(list,asks,groups,risks){
  const focus=groups.find(g=>g.t.status==="blocked"||g.t.flags.includes("循环依赖"))||groups[0]
  const affected=focus?.affected.size
  const active=list.filter(doing)
- const state=!total?["等待任务记录","gray"]:finished===total?["事项已完成","green"]:focus?[focus.t.status==="blocked"||focus.t.flags.includes("循环依赖")?"存在阻塞":"等待前置","amber"]:asks.length?["等待决定","amber"]:risks.length?["有风险待核实","amber"]:active.length?["推进中","blue"]:["待启动","gray"]
- const summary=focus?`${esc(focus.label)}${focus.t.reason?" · "+esc(focus.t.reason):""}${affected?"，影响 "+affected+" 项后续工作":""}`:asks.length?esc(asks[0].ask):risks.length?esc(risks[0].risk||risks[0].flags[0]||risks[0].recovery):finished===total&&total?"已登记事项全部完成，请以项目验收记录为准。":esc(active.slice(0,2).map(t=>t.title).join("、")||"暂无进行中的工作")
+ const state=data.missing?["暂无进度文件","gray"]:!total?["等待任务记录","gray"]:finished===total?["事项已完成","green"]:focus?[focus.t.status==="blocked"||focus.t.flags.includes("循环依赖")?"存在阻塞":"等待前置","amber"]:asks.length?["等待决定","amber"]:risks.length?["有风险待核实","amber"]:active.length?["推进中","blue"]:["待启动","gray"]
+ const summary=data.missing?"项目还没有可读取的进度记录，当前状态未知。":focus?`${esc(focus.label)}${focus.t.reason?" · "+esc(focus.t.reason):""}${affected?"，影响 "+affected+" 项后续工作":""}`:asks.length?esc(asks[0].ask):risks.length?esc(risks[0].risk||risks[0].flags[0]||risks[0].recovery):finished===total&&total?"已登记事项全部完成，请以项目验收记录为准。":esc(active.slice(0,2).map(t=>t.title).join("、")||"暂无进行中的工作")
  const target=focus?.t||asks[0]||risks[0]
  $("summary").innerHTML=`<div class="lead"><h1>${esc(data.name)}</h1>${data.stage?chip(data.stage,"blue"):""}<span class="dates">${data.target?"目标 "+esc(data.target)+" · ":""}最近进展 ${date(updated)}</span></div>
  <p class="goal">${esc(data.goal||"项目目标待补充")}</p>
@@ -96,7 +96,7 @@ function patrol(report){
   return
  }
  const stale=!sample&&Date.now()-Date.parse(report.checked)>30*60*1000
- const tag=stale?chip("记录已过期","amber"):report.total===0?chip("暂无任务数据","gray"):report.stopped?chip("已停止重复尝试","red"):report.alerts?chip(report.alerts+" 项待核实","amber"):chip("未发现异常","green")
+ const tag=stale?chip("记录已过期","amber"):report.total===0?chip("暂无任务数据","gray"):report.stopped?chip("已停止重复尝试","red"):report.alerts||report.conflicts?chip((report.alerts||report.conflicts)+" 项待核实","amber"):chip("未发现异常","green")
  const observation=report.idle?"连续两轮有待开工事项，未见进行中记录。请核对可用人员。":""
  panel.innerHTML="<h2>项目巡检"+tag+"</h2>"+
   `<p class="sub">上次 ${date(report.checked)} · ${stale?"等待更新":"预计下次 "+date(report.next)}</p>
@@ -194,7 +194,7 @@ async function refresh(){
   const stale=!sample&&Date.now()-Date.parse(next.synced)>180000
   warn(sample?"演示模式 · 以下均为虚构数据，不计入实际项目。":stale?"快照已过期，等待重新同步。":"")
   $("sync").textContent=sample?"示例预览":"同步 "+date(next.synced)
-  if(JSON.stringify(data?.patrol)!==JSON.stringify(next.patrol)||JSON.stringify(data?.tasks)!==JSON.stringify(next.tasks)||data?.name!==next.name||data?.stage!==next.stage||data?.goal!==next.goal||data?.target!==next.target||JSON.stringify(data?.milestones)!==JSON.stringify(next.milestones)){data=next;render()}
+  if(data?.missing!==next.missing||JSON.stringify(data?.patrol)!==JSON.stringify(next.patrol)||JSON.stringify(data?.tasks)!==JSON.stringify(next.tasks)||data?.name!==next.name||data?.stage!==next.stage||data?.goal!==next.goal||data?.target!==next.target||JSON.stringify(data?.milestones)!==JSON.stringify(next.milestones)){data=next;render()}
   else if(next.patrol)patrol(next.patrol)
  }catch{if(data)patrol(data.patrol);warn("暂时无法刷新。页面保留最后一次成功读取的内容。");$("sync").textContent="连接中断"}
  finally{busy=false}
