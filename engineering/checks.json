@@ -3,9 +3,76 @@
   "stages": {
     "quick": [
       {
-        "name": "core-regression",
-        "command": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests", "-v"],
-        "requires": ["tests/test_installer.py", "tests/test_checks.py", "tests/test_learning.py", "tests/test_core_entry.py"]
+        "name": "test_installer",
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_installer.py",
+          "-v"
+        ],
+        "requires": [
+          "tests/test_installer.py"
+        ]
+      },
+      {
+        "name": "test_checks",
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_checks.py",
+          "-v"
+        ],
+        "requires": [
+          "tests/test_checks.py"
+        ]
+      },
+      {
+        "name": "test_learning",
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_learning.py",
+          "-v"
+        ],
+        "requires": [
+          "tests/test_learning.py"
+        ]
+      },
+      {
+        "name": "test_core_entry",
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_core_entry.py",
+          "-v"
+        ],
+        "requires": [
+          "tests/test_core_entry.py"
+        ]
       }
     ]
   }
