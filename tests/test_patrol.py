@@ -94,3 +94,21 @@ class PatrolTests(unittest.TestCase):
         self.assertEqual(self.check(rows,{})["conflicts"],2)
         rows[0]["status"]="done"
         self.assertEqual(self.check(rows,{})["conflicts"],0)
+
+    def test_missing_empty_then_restored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            folder=root/"boards"/"demo"
+            folder.mkdir(parents=True)
+            (root/"engineering.yaml").write_text("{}")
+            (root/"engineering").mkdir()
+            (folder/"config.json").write_text(json.dumps(dict(project=tmp,source=None,hours=4)))
+            def read():
+                patrol.patrol(root)
+                return json.loads((folder/"patrol.json").read_text())
+            self.assertTrue(read()["missing"])
+            path=root/"engineering/progress.json"
+            path.write_text('{"tasks":[]}')
+            self.assertEqual(read()["total"],0)
+            path.write_text(json.dumps({"tasks":[row("A")]}))
+            self.assertEqual(read()["alerts"],1)

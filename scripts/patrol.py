@@ -176,7 +176,10 @@ def patrol(state, assess=None):
                         entries = project/"engineering/progress.json"
                         if not (project/"engineering.yaml").is_file() or entries.is_symlink() or entries.parent.is_symlink():
                             raise ValueError("Unexpected project")
-                        rows = json.loads(entries.read_text()).get("tasks",[]) if entries.exists() else []
+                        if not entries.exists():
+                            write(folder/"patrol.json",dict(missing=True,source=source,checked=progress.now()))
+                            continue
+                        rows = json.loads(entries.read_text()).get("tasks",[])
                         evidence = {r["id"]:r.get("board_attempt") for r in rows}
                     batch[identity] = inspect(rows,ledger,evidence,bool(source),datetime.now(timezone.utc),cfg["hours"],assess)
                     write(path,ledger)

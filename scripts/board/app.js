@@ -12,7 +12,7 @@ const done=t=>t.status==="done"
 const waiting=t=>!done(t)&&(t.roots.length||t.status==="blocked"||t.ask)
 const doing=t=>!waiting(t)&&["in_progress","in_review","testing"].includes(t.status)
 const concern=t=>!done(t)&&(waiting(t)||t.flags.length||t.risk||t.recovery)
-const blocked=t=>!done(t)&&!t.ask&&(t.status==="blocked"||t.roots.length)
+const blocked=t=>!done(t)&&(t.roots.length||(!t.ask&&t.status==="blocked"))
 const filters={all:["全部",()=>true],active:["进行中",doing],ready:["可开工",t=>t.ready],wait:["阻塞与等待",blocked],risk:["需跟进",concern],done:["已完成",done],future:["待安排",t=>t.status==="backlog"],ask:["待你处理",t=>t.ask]}
 const names={backlog:["待安排"],todo:["待开始"],in_progress:["开发中","blue"],in_review:["评审中","purple"],testing:["测试中","purple"],blocked:["受阻","red"],done:["已完成","green"],cancelled:["已取消"],unknown:["待核实","amber"]}
 function badge(t){
@@ -87,12 +87,16 @@ function patrol(report){
  const panel=$("patrol")
  panel.hidden=!report
  if(!report)return
+ if(report.missing){
+  panel.innerHTML="<h2>项目巡检"+chip("尚无进度文件")+"</h2>"+empty("等待项目记录，当前无法判断。")
+  return
+ }
  if(report.paused||report.error){
   panel.innerHTML="<h2>项目巡检"+chip(report.paused?"已暂停":"数据不可用","amber")+"</h2>"+empty(report.paused?"已暂停定时检查。":"本轮读取失败，尚不能判断项目状况。")
   return
  }
  const stale=!sample&&Date.now()-Date.parse(report.checked)>30*60*1000
- const tag=stale?chip("记录已过期","amber"):report.stopped?chip("已停止重复尝试","red"):report.alerts?chip(report.alerts+" 项待核实","amber"):chip("未发现异常","green")
+ const tag=stale?chip("记录已过期","amber"):!report.total?chip("暂无任务数据","gray"):report.stopped?chip("已停止重复尝试","red"):report.alerts?chip(report.alerts+" 项待核实","amber"):chip("未发现异常","green")
  const observation=report.idle?"连续两轮有待开工事项，未见进行中记录。请核对可用人员。":""
  panel.innerHTML="<h2>项目巡检"+tag+"</h2>"+
   `<p class="sub">上次 ${date(report.checked)} · ${stale?"等待更新":"预计下次 "+date(report.next)}</p>
@@ -180,7 +184,8 @@ async function refresh(){
   if(!res.ok)throw Error()
   const next=await res.json()
   if(next.error||next.loading){
-   if(data)patrol(data.patrol)
+   if(data){data.patrol=next.patrol;patrol(data.patrol)}
+   else if(!next.tasks){byId=new Map();patrol(next.patrol)}
    warn(next.error?"同步失败，保留最近快照。请检查项目数据和平台连接。":"正在读取项目数据…")
    $("sync").textContent=next.synced?"上次同步 "+date(next.synced):"尚未同步"
    if(next.tasks&&!data){data=next;render()}
