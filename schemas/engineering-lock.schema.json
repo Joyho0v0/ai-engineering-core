@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "selection": {
+      "$ref": "engineering.schema.json"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "external": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
+    },
+    "assets": {
+      "type": "object",
+      "required": [
+        "scripts/common/checks.py",
+        "scripts/common/verify.py"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "pattern": "^(templates/project/scripts/common/(checks|verify)[.]py|skills/general/[a-z0-9-]+/SKILL[.]md)$"
+          },
+          "ownership": {
+            "const": "core-managed"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "ownership",
+          "digest"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "selection",
+    "commit",
+    "external",
+    "assets"
+  ]
+}

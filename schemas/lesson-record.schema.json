@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private engineering lesson",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "record_id", "project_id", "observed_at", "problem", "root_cause", "resolution", "evidence", "verification", "scope_candidate", "target_assets", "status"],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 600, "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"},
+    "references": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/summary"}}
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "record_id": {"$ref": "#/$defs/id"},
+    "project_id": {"$ref": "#/$defs/id"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "task_id": {"$ref": "#/$defs/summary"},
+    "problem": {"$ref": "#/$defs/summary"},
+    "root_cause": {"$ref": "#/$defs/summary"},
+    "resolution": {"$ref": "#/$defs/summary"},
+    "evidence": {"$ref": "#/$defs/references"},
+    "verification": {"$ref": "#/$defs/references"},
+    "scope_candidate": {"enum": ["general", "domain", "project", "local-only", "discard"]},
+    "target_assets": {"$ref": "#/$defs/references"},
+    "status": {"enum": ["pending", "candidate"]}
+  },
+  "if": {"properties": {"status": {"const": "candidate"}}},
+  "then": {"properties": {"evidence": {"minItems": 1}, "verification": {"minItems": 1}}}
+}

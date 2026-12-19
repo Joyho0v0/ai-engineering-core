@@ -1,0 +1,16 @@
+{
+  "external": [
+    "assess-check-evidence",
+    "challenge-scope",
+    "compose-reviewed-changes",
+    "coordinate-delivery",
+    "isolate-async-state",
+    "preserve-command-outcomes",
+    "review-change-delta",
+    "trace-handoff",
+    "verify-consumer-contract"
+  ],
+  "installable": {
+    "reconcile-engineering-upgrade": "skills/general/reconcile-engineering-upgrade/SKILL.md"
+  }
+}
