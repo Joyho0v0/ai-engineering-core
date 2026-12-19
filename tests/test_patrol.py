@@ -112,3 +112,17 @@ class PatrolTests(unittest.TestCase):
             self.assertEqual(read()["total"],0)
             path.write_text(json.dumps({"tasks":[row("A")]}))
             self.assertEqual(read()["alerts"],1)
+
+    def test_live_conflicts_are_not_suppressed(self):
+        rows = [row("A","in_progress",resource="store"),row("B","testing",resource="store")]
+        with patch.object(patrol,"probe",return_value={"active":True,"pending":False}):
+            report=patrol.inspect(rows,{}, {},True,datetime(2026,6,19,2,tzinfo=timezone.utc),4)
+            self.assertEqual(report["alerts"],2)
+            self.assertTrue(all("冲突" in t["reason"] for t in report["items"]))
+            rows[0]["status"]="done"
+            self.assertEqual(patrol.inspect(rows,{}, {},True,datetime(2026,6,19,2,tzinfo=timezone.utc),4)["alerts"],0)
+
+    def test_demo_matches_tasks(self):
+        data=json.loads((Path(patrol.progress.__file__).parent/"board/example-source.json").read_text())
+        self.assertEqual(data["patrol"]["total"],len(data["tasks"]))
+        self.assertEqual(data["patrol"]["alerts"],len(data["patrol"]["items"]))

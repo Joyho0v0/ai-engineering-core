@@ -1,6 +1,6 @@
 {
   "name":"客户服务中心 · 二期上线","goal":"客户可在一个页面下单、支付并查询进度","stage":"联调阶段","target":"6 月 28 日",
-  "patrol":{"checked":"2026-06-21T14:00:00+08:00","next":"2026-06-21T14:15:00+08:00","active":3,"ready":1,"conflicts":0,"alerts":1,"stopped":0,"opinion":"支付通知影响结果页和全流程验收。先核对回调地址，订单与账号测试可继续。","items":[{"id":"B1","action":"diagnose","impact":2,"reason":"首次无进展，禁止原样重试"}]},
+  "patrol":{"total":12,"checked":"2026-06-21T14:00:00+08:00","next":"2026-06-21T14:15:00+08:00","active":3,"ready":1,"conflicts":0,"alerts":1,"stopped":0,"opinion":"支付通知影响结果页和全流程验收。先核对回调地址，订单与账号测试可继续。","items":[{"id":"B1","action":"diagnose","impact":2,"reason":"首次无进展，禁止原样重试"}]},
   "milestones":[
     {"title":"账号登录","owner":"前端交互工程师","planned":"2026-06-12","actual":"2026-06-12","task":"A1"},
     {"title":"订单结算","owner":"后端数据与事务工程师","planned":"2026-06-16","actual":"2026-06-17","task":"A3"},

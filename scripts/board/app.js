@@ -96,7 +96,7 @@ function patrol(report){
   return
  }
  const stale=!sample&&Date.now()-Date.parse(report.checked)>30*60*1000
- const tag=stale?chip("记录已过期","amber"):!report.total?chip("暂无任务数据","gray"):report.stopped?chip("已停止重复尝试","red"):report.alerts?chip(report.alerts+" 项待核实","amber"):chip("未发现异常","green")
+ const tag=stale?chip("记录已过期","amber"):report.total===0?chip("暂无任务数据","gray"):report.stopped?chip("已停止重复尝试","red"):report.alerts?chip(report.alerts+" 项待核实","amber"):chip("未发现异常","green")
  const observation=report.idle?"连续两轮有待开工事项，未见进行中记录。请核对可用人员。":""
  panel.innerHTML="<h2>项目巡检"+tag+"</h2>"+
   `<p class="sub">上次 ${date(report.checked)} · ${stale?"等待更新":"预计下次 "+date(report.next)}</p>

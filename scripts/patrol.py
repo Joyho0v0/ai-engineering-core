@@ -126,8 +126,10 @@ def inspect(rows, ledger, evidence, live, now, hours, assess=None):
         facts = ledger.get("issues",{}).get(key,{})
         state = probes.get(key,{})
         action, reason = guard(t,facts,state)
-        if state.get("active") and not facts.get("failures") and t["status"]!="blocked":
+        if state.get("active") and not facts.get("failures") and not t["ask"] and not t["flags"] and t["status"]!="blocked":
             continue
+        if "共享资源冲突" in t["flags"] and action!="stop":
+            action,reason="verify","共享资源冲突，协调独占范围或错开执行"
         findings.append(dict(id=key,action=action,reason=reason,impact=t["impact"],owner=t["owner"],
                              status=t["status"],flags=t["flags"],cause=t["reason"],check_at=t["check_at"],
                              recovery=t["recovery"],next=t["next"],failures=facts.get("failures",0)))
