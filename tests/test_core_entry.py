@@ -49,3 +49,12 @@ class CoreEntryTests(unittest.TestCase):
         result = self.check()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("test_checks", result.stderr)
+
+    def test_skipped_subtests_do_not_hide_success(self):
+        (self.tests / "test_checks.py").write_text(PASS + """
+    def test_partial(self):
+        for i in range(3):
+            with self.subTest(i=i):
+                self.skipTest('optional')
+""")
+        self.assertEqual(self.check().returncode, 0)
