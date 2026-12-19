@@ -136,3 +136,11 @@ class PatrolTests(unittest.TestCase):
         self.assertEqual((report["conflicts"],report["alerts"]),(2,2))
         rows[1]["status"]="done"
         self.assertEqual(self.check(rows,{})["conflicts"],0)
+
+    def test_hold_survives_later_dependency(self):
+        state={}
+        events=[dict(id=str(i),result="unchanged",proof="checked") for i in range(2)]
+        self.check([row("A")],state,{"A":events})
+        rows=[row("A","blocked","B"),row("B","in_progress")]
+        self.assertEqual(self.check(rows,state)["stopped"],1)
+        self.assertEqual(self.check(rows,state,{"A":dict(id="3",result="progress",proof="accepted")})["stopped"],0)

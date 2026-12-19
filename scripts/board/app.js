@@ -184,11 +184,11 @@ async function refresh(){
   if(!res.ok)throw Error()
   const next=await res.json()
   if(next.error||next.loading){
-   if(data){data.patrol=next.patrol;patrol(data.patrol)}
+   if(next.tasks){data=next;render()}
+   else if(data){data.patrol=next.patrol;patrol(data.patrol)}
    else if(!next.tasks){byId=new Map();patrol(next.patrol)}
    warn(next.error?"同步失败，保留最近快照。请检查项目数据和平台连接。":"正在读取项目数据…")
    $("sync").textContent=next.synced?"上次同步 "+date(next.synced):"尚未同步"
-   if(next.tasks&&!data){data=next;render()}
    return
   }
   const stale=!sample&&Date.now()-Date.parse(next.synced)>180000

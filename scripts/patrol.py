@@ -105,9 +105,9 @@ def inspect(rows, ledger, evidence, live, now, hours, assess=None):
     stalled = sorted(t["id"] for t in eligible) if not active else []
     possible_idle = bool(stalled and stalled == ledger.get("idle"))
     ledger["idle"] = stalled
-    watch = [t for t in opened if any("共享资源" in f for f in t["flags"]) or
+    watch = [t for t in opened if t["id"] in ledger.get("issues",{}) or any("共享资源" in f for f in t["flags"]) or
              not t["roots"] and (t["status"]=="blocked" or
-             t["flags"] or t["ask"] or t["id"] in ledger.get("issues",{}) or
+             t["flags"] or t["ask"] or
              (possible_idle and t["id"] in stalled))]
     probes = {}
     if live:
