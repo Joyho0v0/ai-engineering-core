@@ -258,23 +258,16 @@ def reconcile(state, resolve, rules, assess, dry_run=False):
         for asset in set(row["target_assets"]).intersection(rules):
             groups.setdefault((row["project_id"], asset), []).append(ref)
     for (project, asset), refs in sorted(groups.items()):
-        examples, receipts, seen = {}, {}, set()
+        examples, seen = {}, set()
         for ref in sorted(refs, key=lambda r: rows[r]["observed_at"]):
-            task = rows[ref].get("task_id")
-            if not task:
-                continue
-            proofs = receipts.setdefault(task, set())
-            if not set(rows[ref]["evidence"]).issubset(proofs):
+            row = rows[ref]
+            task = row.get("task_id")
+            if task and set(row["evidence"]) - seen:
                 examples[task] = ref
-                proofs.update(rows[ref]["evidence"])
-        sample = []
-        for task, ref in examples.items():
-            if receipts[task].isdisjoint(seen):
-                sample.append(ref)
-            seen.update(receipts[task])
-        if len(sample) < 2:
+                seen.update(row["evidence"])
+        if len(examples) < 2:
             continue
-        sample = sorted(sample, key=lambda r: rows[r]["observed_at"])[-4:]
+        sample = sorted(examples.values(), key=lambda r: rows[r]["observed_at"])[-4:]
         key = _digest([project, asset, rules[asset], sorted(
             (rows[r]["task_id"], sorted(rows[r]["evidence"])) for r in sample)])
         if key in previous.get("reviews", {}):
