@@ -75,7 +75,6 @@ def serve(folder):
                 body = json.dumps(demo, ensure_ascii=False).encode()
             elif route == "/progress.json":
                 last_view = time.monotonic()
-    initialized = threading.Event()
                 mime, body = "application/json", json.dumps(cache, ensure_ascii=False).encode()
             elif route == "/health":
                 mime, body = "text/plain", b"engineering-board"
