@@ -1,0 +1,59 @@
+# Start a project with a manager view
+
+Use Python 3.10+ on the host with a trusted Core checkout. The board belongs to the local harness. It is outside the project's pinned assets. It can display a project pinned to v1.0.0. The v1.0.0 CLI itself predates this launcher.
+
+```sh
+export AI_WORKSPACE_ROOT="$(cd ../.. && pwd)"  # when in engineering/core
+cli="$AI_WORKSPACE_ROOT/engineering/core/scripts/engineering.py"
+project="/path/on/another/volume/service"
+git init -b main "$project"
+python3 "$cli" start --project "$project" --project-id service --release v1.0.0
+python3 "$cli" start --project "$project" -- make check
+python3 "$cli" stop --project "$project"
+```
+
+For an existing installation omit --release. For a new one it runs init before launch. A fresh skeleton has no passing project tests by default. Supply --project-id with a lowercase slug for arbitrary directory names. Keep the workspace root pointing to the harness even on other disks. Choose a writable filesystem supporting Git, file locks, case distinctions and atomic rename. Use the actual path when binding a local project resource to a runtime on the same host.
+
+Make `start --project "$project" -- <real application command>` the project's normal launch entry. The board starts or is reused before running the command in the project root. Start without a command to serve only the board. The process prints its loopback URL and stays available after the app exits. Stop explicitly. No hooks, scheduled jobs, inbound public access or shell profile changes are installed. Plain init, CI and arbitrary existing application commands remain side-effect free with respect to the board. For a remote server forward the same port over an authorized SSH session. Treat the printed URL as private. Use --port for a fixed port. Stop first to change settings.
+
+## Live Multica source
+
+```sh
+python3 "$cli" start --project "$project" --multica "$PROJECT_UUID" --stale-hours 24
+```
+
+Use an authorized Multica CLI. The selected source persists locally by canonical checkout path. To return to file mode stop and restart with --local. Bind the main project path once. Other worktrees update the shared issues. The browser loads static HTML, CSS and JavaScript plus an allowlisted JSON snapshot. Only the launcher contacts the CLI. No Multica credentials go to the browser. All issue titles and selected fields must be suitable for the intended audience. No comments, raw descriptions, task transcripts or arbitrary metadata are displayed.
+
+The coordinator maintains the project goal, current stage and target in engineering/progress.json. In Multica mode all task rows come from the platform. Use readable issue titles and native assignments, statuses and blocked_by edges. Keep metadata on the original issue, only where useful. Example for a real owner during delivery:
+
+```sh
+multica issue metadata set "$ISSUE" --key board_module --value "Checkout · API"
+multica issue metadata set "$ISSUE" --key board_next --value "Verify a retry records one payment"
+```
+
+Optional plain strings include board_title, board_module, board_next, board_reason, board_ask, board_resource and board_at (ISO timestamp with zone for the last substantive progress). A person should see a decision only when genuinely needed. Put the question in board_ask and the recommendation and impact in board_next. Clear the question when answered. With no board_at the platform activity timestamp is a proxy. Backlog is unscheduled. Done counts towards the item ratio, never a product acceptance guarantee. Unknown statuses require reconciliation. Cancelled or missing dependencies require investigation. The ready view excludes unresolved edges, human questions and declared busy resources. It cannot infer hidden dependencies, actual runtime availability or conflicts between two newly ready writers.
+
+## Local source
+
+Maintain a single project-owned engineering/progress.json. No copy of the team roster is needed. Set human-facing fields in the reader's language.
+
+```json
+{
+  "name": "Service desk",
+  "goal": "Track a service request from intake to resolution",
+  "stage": "Integration",
+  "target": "2027-01-10",
+  "tasks": [
+    {"id":"A","module":"Intake · API","title":"Save a service request","owner":"API team","status":"in_progress","next":"Verify the returned case number","updated":"2026-12-19T08:00:00Z"},
+    {"id":"B","module":"Intake · UI","title":"Show the saved case","owner":"UI team","status":"todo","depends":["A"]}
+  ]
+}
+```
+
+Statuses are backlog, todo, in_progress, in_review, testing, blocked, done and cancelled. Optional fields include reason, ask, due and resource. Local task owners update the authoritative project file at meaningful changes. Use one coordinator for shared-file edits. If the project has no source yet the board stays empty. The separately labelled example uses fictional data.
+
+## Timing and recovery
+
+A visible page reads the snapshot every ten seconds. The publisher refreshes local data every ten seconds or Multica about every 90 seconds plus query time. It pauses after three minutes without a viewer. A failed refresh keeps the prior in-memory view marked as stale. The board never reassigns work, closes issues or changes permissions.
+
+At intake, completion and recovery, trace the earliest unresolved dependencies and check the actual owner, evidence and active runs. When input is already delivered, reconcile the stale edge. Otherwise arrange a single successor and a bounded event or deadline for an authorized unattended wait. Use the current roster and check existing wakeups before creating one. On timeout inspect first, never replay a whole chain. Keep independent work moving. If no actor runs and no wakeup exists, the board alone cannot restart the team.

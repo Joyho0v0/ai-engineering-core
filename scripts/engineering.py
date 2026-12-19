@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 import learning
+import dashboard
 
 CORE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CORE / "templates/project/scripts/common"))
@@ -201,6 +202,7 @@ def main():
     parser.add_argument("--state", type=Path, default=ROOT / "engineering-state")
     sub = parser.add_subparsers(dest="command", required=True)
     learning.add_commands(sub)
+    dashboard.register(sub)
     for command in ("init", "update", "check"):
         p = sub.add_parser(command)
         p.set_defaults(handler=project)
@@ -214,6 +216,9 @@ def main():
                 p.add_argument("--project-id")
     args = parser.parse_args()
     try:
+        if args.command == "start" and args.release:
+            project(argparse.Namespace(command="init", project=args.project, release=args.release,
+                                       project_id=args.project_id, config=None, skill=None, dry_run=False))
         args.handler(args)
     except (TypeError, KeyError, ValueError, OSError, subprocess.CalledProcessError) as e:
         parser.exit(1, f"BLOCK: {e}\n")

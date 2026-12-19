@@ -2,6 +2,27 @@
 
 Use a trusted local Git checkout in `$AI_WORKSPACE_ROOT/engineering/core` on Linux with Python 3.10+, Git and Make. Set the root explicitly for other layouts. Only local release tags are read. Fetch trusted tags separately. No service, network access or third-party package is needed for default operations.
 
+## Four requests you can give Codex
+
+Use the actual project path, even on another disk. Discuss rough ideas with Codex or the current product architect. Send one project issue to the squad once the scope is clear. Give the intended users, one complete journey, constraints, exclusions, examples and the result that proves success. The coordinator owns follow-through. A direct message to one specialist does not dispatch the squad.
+
+| Goal | Example request |
+|---|---|
+| Start a project | Initialize my project at PATH with the latest verified stable Core compatible with its needs. Capture requirements and acceptance examples, set up the stack, contracts, checks and CI, avoid duplicate team skills, configure the authorized project resource and show the progress URL. |
+| Learn during delivery | Inspect recent rework in this project. Record supported, sanitized lessons in the local learning inbox. Leave shared Core unchanged. |
+| Run maintenance | Review unprocessed records, deduplicate by cause and validate candidates. Propose a shared change only for a reproducible, reusable improvement. |
+| Upgrade selectively | Compare this project's pin with a stable release. Preview and test the upgrade on an isolated branch, preserve project-owned files and report migration risks before merging. |
+
+## Progress and project startup
+
+[Launch the manager dashboard](standards/project-board.md) with the harness CLI. Set `cli` and `project` as below. It prints the URL, then optionally runs the application. Use a local progress file or read the existing Multica issues. The dashboard distinguishes work in flight, root dependencies, ready siblings and real decisions for the owner. No platform tasks are triggered by the viewer.
+
+```sh
+python3 "$cli" start --project "$project"                      # existing installation
+python3 "$cli" start --project "$project" -- npm run dev     # example app command
+python3 "$cli" stop --project "$project"
+```
+
 ## Start a repository
 
 ```sh
