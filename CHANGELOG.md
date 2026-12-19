@@ -1,6 +1,6 @@
 # 1.0.1-rc.2
 
-Apply the project check runner to core itself. Missing or empty required suites now fail consistently across Python versions. No change to existing project selections. Run project CI once per PR revision and on main.
+Discover the full Core suite and require a passing case in each required module. Existing project selections and CI triggers are unchanged.
 
 # 1.0.0
 

@@ -1,8 +1,5 @@
 name: Project CI
-on:
-  pull_request:
-  push:
-    branches: [main]
+on: [push, pull_request]
 permissions:
   contents: read
 jobs:

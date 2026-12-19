@@ -1,4 +1,3 @@
-"""Verify the same Make target used by CI fails when test discovery silently empties."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -6,23 +5,40 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+PASS = "import unittest\nclass Example(unittest.TestCase):\n    def test_one(self): pass\n"
 
 
 class CoreEntryTests(unittest.TestCase):
-    def test_empty_suite_fails_even_after_success(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            for rel in ("Makefile", "engineering/checks.json", "templates/project/scripts/common/checks.py"):
-                dest = root / rel
-                dest.parent.mkdir(exist_ok=True, parents=True)
-                shutil.copyfile(ROOT / rel, dest)
-            (root / "tests").mkdir()
-            for source in (ROOT / "tests").glob("test_*.py"):
-                (root / "tests" / source.name).touch()
-            (root / "tests/test_installer.py").write_text(
-                "import unittest\nclass TestOne(unittest.TestCase):\n    def test_one(self): pass\n")
-            result = subprocess.run(["make", "check"], cwd=root, capture_output=True, text=True)
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root / "scripts").mkdir()
+        for rel in ("Makefile", "scripts/check_core.py"):
+            shutil.copyfile(ROOT / rel, self.root / rel)
+        self.tests = self.root / "tests"
+        self.tests.mkdir()
+        for source in (ROOT / "tests").glob("test_*.py"):
+            (self.tests / source.name).write_text(PASS)
+
+    def check(self):
+        return subprocess.run(["make", "check"], cwd=self.root, capture_output=True, text=True)
+
+    def test_empty_missing_and_skipped(self):
+        self.assertEqual(self.check().returncode, 0)
+        path = self.tests / "test_checks.py"
+        for body in ("", None, PASS.replace("pass", "self.skipTest('skip')")):
+            if body is None:
+                path.unlink()
+            else:
+                path.write_text(body)
+            result = self.check()
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Ran 1 test", result.stdout)
-            self.assertIn("Ran 0 tests", result.stdout)
             self.assertIn("BLOCK", result.stderr)
+            self.assertIn("test_checks", result.stderr)
+
+    def test_new_suite_included(self):
+        (self.tests / "test_extra.py").write_text(PASS.replace("pass", "self.fail('unexpected')"))
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unexpected", result.stderr)
