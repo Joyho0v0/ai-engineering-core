@@ -120,3 +120,88 @@ a.handler(a)"""
         self.assertTrue(all(result == plans[0] for result in plans))
         for p in self.state.rglob("*.json"):
             self.assertEqual(0, p.stat().st_mode & 0o077)
+
+    def finish(self, outcome="retained"):
+        batch = self.invoke("retrospective")
+        f = self.root / "results.json"
+        f.write_text(json.dumps({p["proposal_id"]: dict(outcome=outcome, reference="PR #7")
+                                 for p in batch["proposals"]}))
+        self.invoke("retrospective", "--complete", batch["batch_id"], "--outcomes", str(f))
+
+    def test_release_projection_is_idempotent_and_preserves_history(self):
+        self.capture(record_id="old")
+        self.finish()
+        originals = {p: p.read_bytes() for p in self.state.rglob("*.json")}
+        observed = dict(state="merged", number=7)
+        def inspect(**kw):
+            return learning.reconcile(self.state, lambda row: observed, {}, None, **kw)
+        ref = "pilot/old.json"
+        preview, changed = inspect(dry_run=True)
+        self.assertTrue(changed)
+        self.assertEqual({}, self.invoke("retrospective", "--current"))
+        self.assertEqual("merged", preview["active"][ref]["state"])
+        inspect()
+        observed = dict(state="released", number=7, release="v2.0.0")
+        view, changed = inspect()
+        self.assertTrue(changed)
+        self.assertFalse(view["active"])
+        self.assertEqual(observed, view["retired"][ref])
+        self.assertEqual(view, self.invoke("retrospective", "--current"))
+        self.assertFalse(inspect()[1])
+        self.assertFalse(self.invoke("retrospective", "--dry-run")["proposals"])
+        for path, content in originals.items():
+            self.assertEqual(content, path.read_bytes())
+
+    def test_reviewed_correction_is_local_and_pending_cannot_retire(self):
+        self.capture(record_id="first")
+        self.capture("second", record_id="first")
+        self.finish()
+        self.capture(record_id="bad", supersedes="first", verification=[])
+        self.capture(record_id="replacement", supersedes="first")
+        with self.assertRaises(ValueError):
+            self.capture("third", record_id="invalid", supersedes="first")
+        def inspect():
+            return learning.reconcile(self.state, lambda row: None, {}, None)[0]
+        self.assertEqual(3, len(inspect()["active"]))
+        self.finish("incorporated")
+        view = inspect()
+        self.assertEqual(["second/first.json"], list(view["active"]))
+        self.assertIn("replacement", view["retired"]["pilot/first.json"])
+        self.assertNotIn("pilot/bad.json", view["retired"])
+
+    def test_rule_review_requires_independent_evidence_and_invalidates_on_edit(self):
+        rules = {"routing": "Original"}
+        calls = []
+        def assess(*args):
+            calls.append(args)
+            return dict(decision="simplify", summary="Remove repeated questions after an accepted decision.")
+        def inspect(**kw):
+            return learning.reconcile(self.state, None, rules, assess, **kw)
+        def example(task, proof, project="pilot"):
+            self.capture(project, task_id=task, evidence=[proof], target_assets=["routing"])
+        example("one", "receipt")
+        example("one", "another")
+        example("two", "receipt")
+        example("three", "other-project", "other")
+        self.assertFalse(inspect()[0]["reviews"])
+        example("three", "third")
+        inspect(dry_run=True)
+        self.assertFalse(calls)
+        first = inspect()[0]
+        self.assertEqual("simplify", next(iter(first["reviews"].values()))["decision"])
+        self.assertFalse(inspect()[1])
+        self.assertEqual(1, len(calls))
+        rules["routing"] = "Edited"
+        self.assertTrue(inspect()[1])
+        self.assertEqual(2, len(calls))
+        self.assertEqual(1, len(inspect()[0]["reviews"]))
+
+    def test_failed_lookup_keeps_previous_view(self):
+        self.capture()
+        self.finish()
+        old, _ = learning.reconcile(self.state, lambda row: None, {}, None)
+        def unavailable(row):
+            raise OSError("offline")
+        with self.assertRaises(OSError):
+            learning.reconcile(self.state, unavailable, {}, None)
+        self.assertEqual(old, self.invoke("retrospective", "--current"))
