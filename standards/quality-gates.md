@@ -40,3 +40,18 @@ Example project-owned `engineering/checks.json` for a Python repository with rea
 Every applicable entry is required. Omitted `min_risk` means R0. Each `requires` glob must match a local file. Review commands as executable project code. Arguments pass directly to the process. Native `-m unittest` runs must execute at least one case. Other tools or project adapters must return nonzero for empty or wholly skipped required tests. Keep release commands verification-only. Run untrusted changes in isolated CI without deployment credentials.
 
 Exit 0 means PASS for the selected checks. Exit 1 means BLOCK. Exit 2 means NOT_READY or CLI misuse. Release verification exits 3 with APPROVAL after successful checks and never grants authority. Keep advisory WARN findings outside required checks. For a permitted exception record scope, reason, risk, compensation, owner, expiry and follow-up. Authors cannot waive critical correctness, security, data or production controls.
+
+## Independent review handoff
+
+Use one short handoff on the PR. The review service takes base and candidate revisions from GitHub. Use these single-line fields and omit optional fields when unnecessary.
+
+```text
+Outcome: A customer can retry a failed save without losing edits.
+Acceptance: After a timeout, retry persists one record and keeps the latest text.
+Verify: Open the editor, disconnect, save, reconnect and retry. Compare the rendered text with the saved record.
+Limits: Offline edits in a second tab are outside this change.
+```
+
+Keep the original requirement and a concrete expectation. Link a focused before/after pair for a visual change when useful. Include material constraints and gaps. Keep execution logs, implementation diaries, model transcripts, verdict suggestions and unrelated history out of the handoff. The reviewer derives a failure case independently and inspects the actual delta. Retrieve focused logs only to resolve a specific disputed fact. A new candidate invalidates the old verdict. Reuse a verified independent result on the same inputs.
+
+For repositories using an App-bound gate, require the trusted review check and CI together. Authorize the merge on the reviewed head only. Treat release, administrative changes and production access separately.

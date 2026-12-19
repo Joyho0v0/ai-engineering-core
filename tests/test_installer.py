@@ -190,5 +190,76 @@ e.main()
         self.assertIn(self.first, self.cli("check"))
 
 
+
+class ProjectBoardTests(unittest.TestCase):
+    """The launcher is also used outside the workspace and on linked worktrees."""
+
+    def test_roots_parallelism_and_stale_claims(self):
+        from scripts.progress import analyze
+        from datetime import datetime, timezone
+        clock = datetime(2026, 5, 2, tzinfo=timezone.utc)
+        def task(key, status, *deps, **kwargs):
+            return dict(id=key, title=key, status=status, depends=list(deps),
+                        updated="2026-04-30T01:02:03.63436Z", **kwargs)
+        rows = [task("root", "in_progress", resource="api"),
+                task("mid", "todo", "root"), task("end", "todo", "mid"),
+                task("sibling", "todo"), task("busy", "todo", resource="api"),
+                task("loop", "todo", "loop"), task("absent", "todo", "missing"),
+                task("old", "cancelled"), task("lost", "todo", "old"),
+                task("accepted", "done", ask="obsolete"), task("follow", "todo", "accepted")]
+        result = {t["id"]: t for t in analyze(rows, clock, 24)}
+        self.assertEqual(result["end"]["roots"], ["root"])
+        self.assertEqual(result["root"]["impact"], 2)
+        self.assertIn("进展待确认", result["root"]["flags"])
+        self.assertEqual({k for k,t in result.items() if t["ready"]}, {"sibling","follow"})
+        self.assertTrue(result["loop"]["flags"])
+        self.assertEqual(result["absent"]["roots"], ["missing"])
+        self.assertFalse(result["accepted"]["ask"])
+
+    def test_read_only_pagination_and_minimal_fields(self):
+        from scripts import progress
+        from unittest.mock import patch
+        row = dict(project_id="p", status="todo", assignee_id="u", assignee_type="agent",
+                   title="Work", metadata={"board_ask": "Confirm delivery date", "internal": "private"})
+        pages = [{"issues":[dict(row,id="a",identifier="A")],"has_more":True},
+                 {"issues":[dict(row,id="b",identifier="B",blocked_by=[dict(identifier="A",status="todo")])]},
+                 [dict(id="u",name="Operator")]]
+        with patch.object(progress, "cli", side_effect=pages) as cli:
+            tasks = progress.multica("p")
+        self.assertEqual([c.args[:2] for c in cli.call_args_list],
+                         [("issue","list"),("issue","list"),("agent","list")])
+        self.assertEqual(tasks[1]["depends"], ["A"])
+        self.assertEqual(tasks[0]["owner"], "Operator")
+        self.assertNotIn("private", json.dumps(tasks))
+
+    def test_launch_reuse_data_and_stop(self):
+        import urllib.request
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            project = root / "elsewhere" / "example"
+            (project / "engineering").mkdir(parents=True)
+            (project / "engineering.yaml").write_text("{}")
+            (project / "engineering/progress.json").write_text(json.dumps({
+                "name":"Sample", "tasks":[dict(id="T",title="Review",status="todo")]}))
+            cmd = [sys.executable, str(CORE / "scripts/engineering.py"), "--state", str(root / "state")]
+            def run(action,*args):
+                return subprocess.check_output(cmd+[action,"--project",str(project),*args],
+                                               timeout=12, text=True).strip()
+            try:
+                url = run("start").split()[-1]
+                self.assertEqual(run("start").split()[-1], url)
+                self.assertEqual(run("start","--",sys.executable,"-c","import os; print(os.getcwd())")
+                                 .splitlines()[-1],str(project))
+                http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with http.open(url+"progress.json",timeout=3) as stream:
+                    self.assertTrue(json.load(stream)["tasks"][0]["ready"])
+                with http.open(url,timeout=3) as stream:
+                    self.assertIn("交付看板",stream.read().decode())
+                with self.assertRaises(urllib.error.HTTPError):
+                    http.open(url+"engineering.yaml",timeout=3)
+            finally:
+                run("stop")
+
+
 if __name__ == "__main__":
     unittest.main()
