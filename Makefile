@@ -1,3 +1,3 @@
 .PHONY: check
 check:
-	python3 -B -m unittest discover -s tests -v
+	python3 -B scripts/check_core.py
