@@ -92,7 +92,8 @@ def analyze(rows, clock, hours):
 
     pending = {k: [d for d in t["depends"] if tasks.get(d, {}).get("status") != "done"]
                for k, t in tasks.items()}
-    occupied = {t["resource"] for t in tasks.values() if t["resource"] and t["status"] in {"in_progress", "in_review", "testing"}}
+    active = {"in_progress", "in_review", "testing"}
+    occupied = Counter(t["resource"] for t in tasks.values() if t["resource"] and t["status"] in active)
     for key, task in tasks.items():
         status = task["status"]
         if status in ("done", "cancelled"):
@@ -114,9 +115,11 @@ def analyze(rows, clock, hours):
             if node not in tasks or tasks[node]["status"] == "cancelled":
                 roots.add(node)
                 flags.append("依赖已取消" if node in tasks else "依赖待核实")
-            elif not pending[node] or (node != key and tasks[node]["ask"]):
+            elif not pending[node]:
                 roots.add(node)
             else:
+                if node != key and tasks[node]["ask"]:
+                    roots.add(node)
                 stack.extend((d, path + (node,)) for d in pending[node])
         if pending[key]:
             task["roots"] = sorted(roots)
@@ -129,6 +132,8 @@ def analyze(rows, clock, hours):
                 flags.append("进展待确认")
             if not task["updated"]:
                 flags.append("缺更新时间")
+        if status in active and occupied[task["resource"]] > 1:
+            flags.append("共享资源冲突")
         if task["resource"] in occupied and status == "todo":
             flags.append("共享资源占用")
         if task["due"] and re.fullmatch(r"\d{4}-\d{2}-\d{2}", task["due"]) and task["due"] < clock.date().isoformat():

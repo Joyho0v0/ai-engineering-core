@@ -180,6 +180,7 @@ async function refresh(){
   if(!res.ok)throw Error()
   const next=await res.json()
   if(next.error||next.loading){
+   if(data)patrol(data.patrol)
    warn(next.error?"同步失败，保留最近快照。请检查项目数据和平台连接。":"正在读取项目数据…")
    $("sync").textContent=next.synced?"上次同步 "+date(next.synced):"尚未同步"
    if(next.tasks&&!data){data=next;render()}
@@ -189,7 +190,8 @@ async function refresh(){
   warn(sample?"演示模式 · 以下均为虚构数据，不计入实际项目。":stale?"快照已过期，等待重新同步。":"")
   $("sync").textContent=sample?"示例预览":"同步 "+date(next.synced)
   if(JSON.stringify(data?.patrol)!==JSON.stringify(next.patrol)||JSON.stringify(data?.tasks)!==JSON.stringify(next.tasks)||data?.name!==next.name||data?.stage!==next.stage||data?.goal!==next.goal||data?.target!==next.target||JSON.stringify(data?.milestones)!==JSON.stringify(next.milestones)){data=next;render()}
- }catch{warn("暂时无法刷新。页面保留最后一次成功读取的内容。");$("sync").textContent="连接中断"}
+  else if(next.patrol)patrol(next.patrol)
+ }catch{if(data)patrol(data.patrol);warn("暂时无法刷新。页面保留最后一次成功读取的内容。");$("sync").textContent="连接中断"}
  finally{busy=false}
 }
 $("refresh").onclick=refresh

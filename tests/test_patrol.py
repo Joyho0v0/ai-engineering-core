@@ -81,3 +81,16 @@ class PatrolTests(unittest.TestCase):
             report=(folder/"patrol.json").read_text()
             self.assertNotIn("private",report)
             self.assertEqual(json.loads(report)["items"][0]["action"],"diagnose")
+
+    def test_decision_preserves_upstream_impact(self):
+        rows = [row("A"),row("B","blocked","A",ask="Choose"),row("C","todo","B")]
+        tasks = patrol.progress.analyze(rows,datetime(2026,6,19,2,tzinfo=timezone.utc),4)
+        self.assertEqual(tasks[0]["impact"],2)
+        self.assertEqual(tasks[1]["ask"],"Choose")
+        self.assertEqual(tasks[2]["roots"],["A","B"])
+
+    def test_concurrent_writers(self):
+        rows = [row("A","in_progress",resource="store"),row("B","testing",resource="store")]
+        self.assertEqual(self.check(rows,{})["conflicts"],2)
+        rows[0]["status"]="done"
+        self.assertEqual(self.check(rows,{})["conflicts"],0)
