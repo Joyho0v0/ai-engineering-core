@@ -1,5 +1,7 @@
 # AI Engineering Core
 
+[v1.1.0](CHANGELOG.md#110) adds a local progress board, dependency and recovery checks, and a concise review handoff. A v1.1.0 host can display an existing v1.0.0 project without upgrading it. Keep the original tag available for verification.
+
 Use a trusted local Git checkout in `$AI_WORKSPACE_ROOT/engineering/core` on Linux with Python 3.10+, Git and Make. Set the root explicitly for other layouts. Only local release tags are read. Fetch trusted tags separately. No service, network access or third-party package is needed for default operations.
 
 ## Four requests you can give Codex
@@ -17,25 +19,18 @@ Use the actual project path, even on another disk. Discuss rough ideas with Code
 
 Use the [independent review handoff](standards/quality-gates.md#independent-review-handoff). State the outcome and one observable acceptance example. Include a short verification path and real limits where relevant. The project board can display [scheduled inspection](standards/project-board.md#scheduled-inspection) without opening agent sessions on each refresh.
 
-## Progress and project startup
-
-[Launch the manager dashboard](standards/project-board.md) with the harness CLI. Set `cli` and `project` as below. It prints the URL, then optionally runs the application. Use a local progress file or read the existing Multica issues. The dashboard summarizes milestone dates, dependency chains, decisions for the owner, resource conflicts and the next action. Select a task to trace its prerequisites and affected work. No platform tasks are triggered by the viewer.
-
-```sh
-python3 "$cli" start --project "$project"                      # existing installation
-python3 "$cli" start --project "$project" -- npm run dev     # example app command
-python3 "$cli" stop --project "$project"
-```
-
 ## Start a repository
+
+From the Core checkout, confirm the local tag resolves to the reviewed release commit. A source archive alone lacks the Git objects needed by the installer.
 
 ```sh
 export AI_WORKSPACE_ROOT="$(cd ../.. && pwd)"  # from engineering/core
 cli="$AI_WORKSPACE_ROOT/engineering/core/scripts/engineering.py"
 project="$AI_WORKSPACE_ROOT/projects/example"
+git rev-parse --verify refs/tags/v1.1.0^{commit}
 git init -b main "$project"
-python3 "$cli" init --project "$project" --release v1.0.0 --dry-run
-python3 "$cli" init --project "$project" --release v1.0.0
+python3 "$cli" init --project "$project" --release v1.1.0 --dry-run
+python3 "$cli" init --project "$project" --release v1.1.0
 python3 "$cli" check --project "$project"
 make -C "$project" engineering-check
 ```
@@ -44,15 +39,38 @@ The new project owns its AGENTS.md, Makefile and engineering/checks.json. Existi
 
 Use `--skill reconcile-engineering-upgrade` only if needed. Default selection is empty. The catalog reserves team-provided names without copying bodies. Keep project workflows in matching `.agents/skills/project-*/SKILL.md` directories with plain name fields. Do not distribute the same skill via personal, workspace and repository scopes. A reservation does not promise the skill is available to any particular agent.
 
+## Progress and project startup
+
+[Launch the manager dashboard](standards/project-board.md) with the harness CLI. Use the variables above or point `project` at an existing installation. It prints the URL, then optionally runs the application. Use a local progress file or read the existing Multica issues. The dashboard summarizes milestone dates, dependency chains, decisions for the owner, resource conflicts and the next action. Select a task to trace its prerequisites and affected work. No platform tasks are triggered by the viewer.
+
+```sh
+python3 "$cli" start --project "$project"                      # existing installation
+python3 "$cli" start --project "$project" -- npm run dev     # example app command
+python3 "$cli" stop --project "$project"
+```
+
+For a remote host, forward the same loopback port over SSH and open the full printed URL. Keep the path private. The CLI starts no scheduler. A separately configured host can run [scheduled inspection](standards/project-board.md#scheduled-inspection) while the page is closed. Inspection reports stalled roots and repeated attempts without waking agents. GitHub App review and merge automation also require separate host setup.
+
 ## Pinning and upgrades
 
 The installed engineering.yaml uses the JSON subset of YAML. A separate `--config desired.yaml` can use block YAML when PyYAML is available. Provide all four fields, for example:
 
 ```json
-{"schema_version":1,"project":"example","release":"v1.0.0","skills":[]}
+{"schema_version":1,"project":"example","release":"v1.1.0","skills":[]}
 ```
 
-Create an isolated upgrade branch. Use `update --project PATH --release TAG --dry-run` and repeat without the preview flag after reviewing the plan. Pass a separate desired configuration to change selection, including an empty list to remove managed skills. Do not hand-edit the installed pair. Use the same installer checkout for future releases. Regress affected behavior, keep upgrades separate from feature work, and revert the upgrade commit on failure. The CLI rejects unknown tags, changed managed files, path conflicts and moved pins. Caught installation errors roll back file contents. After interruption recover the managed files and lock together from project Git.
+For an existing project, create an isolated upgrade branch from a clean checkout. Review the preview before applying it.
+
+```sh
+git -C "$project" switch -c upgrade/core-v1.1.0
+python3 "$cli" update --project "$project" --release v1.1.0 --dry-run
+python3 "$cli" update --project "$project" --release v1.1.0
+python3 "$cli" check --project "$project"
+git -C "$project" status --short
+make -C "$project" check
+```
+
+Run project-specific integration checks where applicable. Pass a separate desired configuration to change selection, including an empty list to remove managed skills. Do not hand-edit the installed pair. Use the same installer checkout for future releases. Regress affected behavior, keep upgrades separate from feature work, and revert the upgrade commit on failure. The CLI rejects unknown tags, changed managed files, path conflicts and moved pins. Caught installation errors roll back file contents. After interruption recover the managed files and lock together from project Git.
 
 The portable checker verifies selection, source paths, owned files and digests offline. Digests cover the UTF-8 destination path, a NUL byte and the exact file bytes. Trust starts at a reviewed Git revision. The CLI additionally compares local tags, Git objects and available cache entries. Cache exports are lazy and disposable. Protect the lock, verification code and workflow through independent review.
 
