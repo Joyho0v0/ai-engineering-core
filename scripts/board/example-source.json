@@ -1,17 +1,24 @@
 {
-  "name":"客户服务中心 · 二期上线","goal":"让客户在一个页面完成下单、支付与进度查询","stage":"联调阶段","target":"6 月 28 日",
+  "name":"客户服务中心 · 二期上线","goal":"客户可在一个页面下单、支付并查询进度","stage":"联调阶段","target":"6 月 28 日",
+  "milestones":[
+    {"title":"账号登录","owner":"前端交互工程师","planned":"2026-06-12","actual":"2026-06-12","task":"A1"},
+    {"title":"订单结算","owner":"后端数据与事务工程师","planned":"2026-06-16","actual":"2026-06-17","task":"A3"},
+    {"title":"支付联调","owner":"后端接口工程师","planned":"2026-06-22","task":"B1"},
+    {"title":"全流程验收","owner":"用户流程测试员","planned":"2026-06-25","task":"B3"},
+    {"title":"二期发布","owner":"构建与发布工程师","planned":"2026-06-28"}
+  ],
   "tasks":[
-    {"id":"A1","module":"账号","title":"手机号登录与会话恢复","owner":"林岚","status":"done","next":"已通过手机端回归"},
-    {"id":"A2","module":"订单","title":"客户查看历史订单","owner":"周然","status":"done","next":"已验证空状态和分页"},
-    {"id":"A3","module":"订单","title":"商品信息与金额核对","owner":"沈宁","status":"done","next":"已通过结算对账"},
-    {"id":"B1","module":"支付 · 后端接口","title":"接收支付结果通知","owner":"陈默","status":"blocked","reason":"测试服务的回调地址未生效","next":"陈默排查回调配置，下午三点复测。","resource":"支付测试环境"},
-    {"id":"B2","module":"支付 · 前端组件","title":"支付结果页显示到账状态","owner":"林岚","status":"todo","depends":["B1"],"next":"接入已核实的到账结果"},
-    {"id":"B3","module":"支付 · 测试","title":"验证支付成功后的完整流程","owner":"沈宁","status":"todo","depends":["B2"],"next":"核对结算记录与客户看到的状态"},
-    {"id":"C1","module":"售后 · 业务规则","title":"确定自助退款期限","owner":"方知","status":"blocked","ask":"退款期限是 7 天还是 14 天？","next":"建议沿用线下 7 天规则。确认后即可完成退款页。"},
-    {"id":"D1","module":"订单 · 前端组件","title":"订单详情展示物流轨迹","owner":"周然","status":"in_progress","next":"补齐包裹分批发货时的展示"},
-    {"id":"D2","module":"消息 · 后端接口","title":"订单发货后发送通知","owner":"苏扬","status":"in_review","next":"核对重复发送时的处理结果"},
-    {"id":"D3","module":"账号 · 测试","title":"切换账号后清除历史记录","owner":"许清","status":"testing","next":"复测平板和手机切换场景"},
-    {"id":"E1","module":"报表 · 前端组件","title":"导出本月交易明细","owner":"郑言","status":"todo","depends":["A2"]},
+    {"id":"A1","module":"账号","title":"手机号登录与会话恢复","owner":"前端交互工程师","status":"done","next":"已通过手机端回归"},
+    {"id":"A2","module":"订单","title":"客户查看历史订单","owner":"前端数据与路由工程师","status":"done","next":"已验证空状态和分页"},
+    {"id":"A3","module":"订单","title":"商品信息与金额核对","owner":"后端数据与事务工程师","status":"done","next":"已通过结算对账"},
+    {"id":"B1","module":"支付 · 后端接口","title":"接收支付结果通知","owner":"后端接口工程师","status":"blocked","reason":"测试环境的支付回调地址未生效","next":"修正回调地址，模拟一笔支付验证到账。","resource":"支付测试环境","check_at":"2026-06-21T15:00:00+08:00","recovery":"首次复测未通过，正在核对地址配置","due":"2026-06-22"},
+    {"id":"B2","module":"支付 · 前端组件","title":"支付结果页显示到账状态","owner":"前端交互工程师","status":"todo","depends":["B1"],"next":"接入已核实的到账结果"},
+    {"id":"B3","module":"支付 · 测试","title":"验证支付成功后的完整流程","owner":"用户流程测试员","status":"todo","depends":["B2"],"next":"核对结算记录与客户看到的状态"},
+    {"id":"C1","module":"售后 · 业务规则","title":"确定自助退款期限","owner":"交付负责人","status":"blocked","ask":"退款期限是 7 天还是 14 天？","next":"建议沿用线下 7 天规则。确认后即可完成退款页。"},
+    {"id":"D1","module":"订单 · 前端组件","title":"订单详情展示物流轨迹","owner":"前端数据与路由工程师","status":"in_progress","next":"补齐包裹分批发货时的展示"},
+    {"id":"D2","module":"消息 · 后端接口","title":"订单发货后发送通知","owner":"独立代码评审员","status":"in_review","next":"核对重复发送时的处理结果","risk":"物流平台可能重复推送同一条发货消息"},
+    {"id":"D3","module":"账号 · 测试","title":"切换账号后清除历史记录","owner":"用户流程测试员","status":"testing","next":"复测平板和手机切换场景"},
+    {"id":"E1","module":"报表 · 前端组件","title":"导出本月交易明细","owner":"前端交互工程师","status":"todo","depends":["A2"],"next":"提供按月份选择的下载入口"},
     {"id":"E2","module":"帮助中心","title":"补充售后常见问题","status":"backlog"}
   ]
 }

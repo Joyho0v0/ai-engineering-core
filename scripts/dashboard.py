@@ -69,8 +69,9 @@ def serve(folder):
             elif route == "/example.json":
                 mime = "application/json"
                 demo = json.loads((ASSETS / "example-source.json").read_text())
+                demo["milestones"] = progress.milestones(demo)
                 for row in demo["tasks"]:
-                    row["updated"] = "2026-06-21T02:00:00+00:00"
+                    row.setdefault("updated", "2026-06-21T02:00:00+00:00")
                 demo["tasks"] = progress.analyze(demo["tasks"], datetime(2026, 6, 21, 6, tzinfo=timezone.utc), 24)
                 body = json.dumps(demo, ensure_ascii=False).encode()
             elif route == "/progress.json":

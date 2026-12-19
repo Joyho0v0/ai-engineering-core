@@ -1,4 +1,5 @@
 """Project snapshots for the static delivery board. Multica access is read-only."""
+from collections import Counter
 from datetime import datetime, timezone
 import json
 import re
@@ -55,7 +56,9 @@ def multica(project_id):
                            updated=meta.get("board_at") or row.get("last_activity_at") or row.get("updated_at"),
                            due=row.get("due_date"), module=meta.get("board_module"),
                            next=meta.get("board_next"), reason=meta.get("board_reason"),
-                           ask=meta.get("board_ask"), resource=meta.get("board_resource")))
+                           ask=meta.get("board_ask"), resource=meta.get("board_resource"),
+                           check_at=meta.get("board_check_at"), risk=meta.get("board_risk"),
+                           recovery=meta.get("board_recovery")))
     return result
 
 
@@ -64,7 +67,8 @@ def analyze(rows, clock, hours):
     tasks = {}
     for raw in rows:
         task = {k: text(raw.get(k)) for k in
-                ("id", "title", "module", "owner", "next", "reason", "ask", "updated", "due", "resource")}
+                ("id", "title", "module", "owner", "next", "reason", "ask", "updated", "due", "resource",
+                 "check_at", "risk", "recovery")}
         key = task["id"]
         deps = raw.get("depends", [])
         if not key or key in tasks or not task["title"] or not isinstance(deps, list) or not all(
@@ -86,11 +90,12 @@ def analyze(rows, clock, hours):
 
     pending = {k: [d for d in t["depends"] if tasks.get(d, {}).get("status") != "done"]
                for k, t in tasks.items()}
-    occupied = {t["resource"] for t in tasks.values() if t["resource"] and t["status"] == "in_progress"}
+    occupied = {t["resource"] for t in tasks.values() if t["resource"] and t["status"] in {"in_progress", "in_review", "testing"}}
     for key, task in tasks.items():
         status = task["status"]
         if status in ("done", "cancelled"):
-            task["ask"] = ""
+            for field in ("ask", "risk", "recovery", "check_at"):
+                task[field] = ""
             continue
         flags = task["flags"]
         roots, visited = set(), set()
@@ -124,6 +129,8 @@ def analyze(rows, clock, hours):
                 flags.append("缺更新时间")
         if task["resource"] in occupied and status == "todo":
             flags.append("共享资源占用")
+        if task["due"] and re.fullmatch(r"\d{4}-\d{2}-\d{2}", task["due"]) and task["due"] < clock.date().isoformat():
+            flags.append("超过计划日")
         if status == "unknown":
             flags.append("状态待确认")
         task["flags"] = sorted(set(flags))
@@ -133,7 +140,16 @@ def analyze(rows, clock, hours):
             task["flags"].append("前置尚未排期")
         task["ready"] = (task["status"] == "todo" and not task["roots"] and not task["ask"]
                          and task["resource"] not in occupied)
+    resources = Counter(t["resource"] for t in tasks.values() if t["ready"] and t["resource"])
+    for task in tasks.values():
+        if task["ready"] and resources[task["resource"]] > 1:
+            task["flags"].append("需错开共享资源")
     return list(tasks.values())
+
+
+def milestones(spec):
+    return [{key: text(row.get(key)) for key in ("title", "owner", "planned", "actual", "task")}
+            for row in spec.get("milestones", []) if isinstance(row, dict) and text(row.get("title"))]
 
 
 def snapshot(project, source, hours):
@@ -143,6 +159,7 @@ def snapshot(project, source, hours):
     spec = json.loads(path.read_text()) if path.exists() else {}
     data = {k: text(spec.get(k)) for k in ("name", "goal", "stage", "target")}
     data["name"] = data["name"] or project.name
+    data["milestones"] = milestones(spec)
     data["source"] = "Multica" if source else "项目记录"
     rows = multica(source) if source else spec.get("tasks", [])
     data["tasks"] = analyze(rows, datetime.now(timezone.utc), hours)

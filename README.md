@@ -15,7 +15,7 @@ Use the actual project path, even on another disk. Discuss rough ideas with Code
 
 ## Progress and project startup
 
-[Launch the manager dashboard](standards/project-board.md) with the harness CLI. Set `cli` and `project` as below. It prints the URL, then optionally runs the application. Use a local progress file or read the existing Multica issues. The dashboard distinguishes work in flight, root dependencies, ready siblings and real decisions for the owner. No platform tasks are triggered by the viewer.
+[Launch the manager dashboard](standards/project-board.md) with the harness CLI. Set `cli` and `project` as below. It prints the URL, then optionally runs the application. Use a local progress file or read the existing Multica issues. The dashboard summarizes milestone dates, dependency chains, decisions for the owner, resource conflicts and the next action. Select a task to trace its prerequisites and affected work. No platform tasks are triggered by the viewer.
 
 ```sh
 python3 "$cli" start --project "$project"                      # existing installation

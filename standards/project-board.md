@@ -31,7 +31,19 @@ multica issue metadata set "$ISSUE" --key board_module --value "Checkout · API"
 multica issue metadata set "$ISSUE" --key board_next --value "Verify a retry records one payment"
 ```
 
-Optional plain strings include board_title, board_module, board_next, board_reason, board_ask, board_resource and board_at (ISO timestamp with zone for the last substantive progress). A person should see a decision only when genuinely needed. Put the question in board_ask and the recommendation and impact in board_next. Clear the question when answered. With no board_at the platform activity timestamp is a proxy. Backlog is unscheduled. Done counts towards the item ratio, never a product acceptance guarantee. Unknown statuses require reconciliation. Cancelled or missing dependencies require investigation. The ready view excludes unresolved edges, human questions and declared busy resources. It cannot infer hidden dependencies, actual runtime availability or conflicts between two newly ready writers.
+Optional plain strings include board_title, board_module, board_next, board_reason, board_ask, board_resource and board_at (ISO timestamp with zone for the last substantive progress). A person should see a decision only when genuinely needed. Put the question in board_ask and the recommendation and impact in board_next. Clear the question when answered. With no board_at the platform activity timestamp is a proxy. Backlog is unscheduled. Done counts towards the item ratio, never a product acceptance guarantee. Unknown statuses require reconciliation. Cancelled or missing dependencies require investigation. The ready view excludes unresolved edges, human questions and declared busy resources. It cannot infer hidden dependencies or actual runtime availability. Declare an exclusive resource only while the work needs it. Active development, review and testing reserve the named resource. Two ready items sharing it are flagged for sequencing.
+
+## Manager view
+
+The header summarizes the most consequential known wait, its downstream impact and the latest recorded activity. Follow a milestone or dependency to see the accountable member and next action. Blockers, potential risks and decisions for the reader are separate. The collaboration panel counts distinct named owners of active work, ready items, resource conflicts and reviews needing a progress check. No extra agent runs or periodic issue-history queries are required.
+
+Use optional issue metadata only when it changes a decision. `board_risk` describes a potential problem, `board_reason` an actual obstacle, `board_recovery` the last verified recovery outcome and `board_check_at` the agreed next check with time zone. Record a changed condition before retrying. A trigger count alone says nothing about progress. The board neither schedules checks nor estimates idle agent capacity.
+
+In either mode the project file may include a top-level `milestones` array. Each entry takes a title and optional task identifier, owner and ISO calendar dates. A linked task supplies its current status and default owner. Fill in actual only on observed completion. Keep task and milestone text appropriate for the viewer.
+
+```json
+{"milestones":[{"title":"Checkout integration","task":"A","planned":"2027-01-10","actual":"2027-01-11"}]}
+```
 
 ## Local source
 
@@ -50,7 +62,7 @@ Maintain a single project-owned engineering/progress.json. No copy of the team r
 }
 ```
 
-Statuses are backlog, todo, in_progress, in_review, testing, blocked, done and cancelled. Optional fields include reason, ask, due and resource. Local task owners update the authoritative project file at meaningful changes. Use one coordinator for shared-file edits. If the project has no source yet the board stays empty. The separately labelled example uses fictional data.
+Statuses are backlog, todo, in_progress, in_review, testing, blocked, done and cancelled. Optional fields include reason, ask, due, resource, risk, recovery and check_at. Local task owners update the authoritative project file at meaningful changes. Use one coordinator for shared-file edits. If the project has no source yet the board stays empty. The separately labelled example uses fictional data.
 
 ## Timing and recovery
 
